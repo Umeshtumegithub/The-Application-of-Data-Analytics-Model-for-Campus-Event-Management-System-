@@ -1,0 +1,47 @@
+{% extends 'users/base.html' %}
+{% block title %}Approved Events — CEMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fas fa-check-circle mr-2 text-success"></i>Approved Events</h2>
+    <p>Events you have approved for your department</p>
+</div>
+
+{% if approved_events %}
+{% for event in approved_events %}
+<div class="card mb-3" style="border-left:4px solid #28a745;">
+    <div class="card-body">
+        <div class="row align-items-start">
+            <div class="col-12 col-md-8 mb-2 mb-md-0">
+                <h5 class="mb-1 font-weight-700">{{ event.event_name }}</h5>
+                <code class="small text-muted d-block mb-1">{{ event.event_id }}</code>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-calendar mr-1"></i>{{ event.date|date:"M d, Y" }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-user mr-1"></i>{{ event.coordinator.get_full_name }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-building mr-1"></i>{{ event.get_department_display_name|default:event.department }}
+                </p>
+            </div>
+            <div class="col-6 col-md-2 text-center mb-2 mb-md-0">
+                <span class="badge badge-status-approved px-2 py-1">HOD Approved</span>
+            </div>
+            <div class="col-6 col-md-2 text-right">
+                <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye mr-1"></i>View
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-inbox text-muted"></i>
+        <h5>No Approved Events</h5>
+        <p class="text-muted">Events you approve will appear here.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

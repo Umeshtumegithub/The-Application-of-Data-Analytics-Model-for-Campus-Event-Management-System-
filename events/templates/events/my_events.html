@@ -1,0 +1,144 @@
+{% extends 'users/base.html' %}
+{% block title %}My Events — CEMS{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div class="page-header">
+        <h2><i class="fas fa-list-alt mr-2 text-primary"></i>My Events</h2>
+        <p>Events you have created and submitted for approval</p>
+    </div>
+    <a href="{% url 'create_event' %}" class="btn btn-accent flex-shrink-0">
+        <i class="fas fa-plus mr-1"></i>Create Event
+    </a>
+</div>
+
+<!-- Stats Row -->
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#0C2340,#1a3a5c);">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="h4 mb-0">{{ total_count|default:events|length }}</div>
+                        <small style="opacity:.75;">Total Events</small>
+                    </div>
+                    <i class="fas fa-calendar-alt fa-2x stat-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#EAB308,#ca9f07);">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="h4 mb-0">{{ pending_count|default:0 }}</div>
+                        <small style="opacity:.75;">Pending</small>
+                    </div>
+                    <i class="fas fa-hourglass-half fa-2x stat-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#28a745,#20c997);">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="h4 mb-0">{{ approved_count|default:0 }}</div>
+                        <small style="opacity:.75;">Approved</small>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x stat-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-2">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#dc3545,#e8503b);">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="h4 mb-0">{{ rejected_count|default:0 }}</div>
+                        <small style="opacity:.75;">Rejected</small>
+                    </div>
+                    <i class="fas fa-times-circle fa-2x stat-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Events Table -->
+<div class="card">
+    {% if events %}
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="thead-light">
+                <tr>
+                    <th>Event ID</th>
+                    <th>Name</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Budget</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr>
+                    <td><code class="text-primary small">{{ event.event_id }}</code></td>
+                    <td>
+                        <strong>{{ event.event_name }}</strong>
+                        <br><small class="text-muted">{{ event.venue|default:event.meeting_link|default:'' }}</small>
+                    </td>
+                    <td class="small">
+                        {{ event.date|date:"d M Y" }}
+                        {% if event.time %}<br><small class="text-muted">{{ event.time|time:"g:i A" }}</small>{% endif %}
+                    </td>
+                    <td>
+                        {% if event.mode == 'ONLINE' %}
+                        <span class="badge badge-info"><i class="fas fa-video mr-1"></i>Online</span>
+                        {% else %}
+                        <span class="badge badge-secondary"><i class="fas fa-map-pin mr-1"></i>Offline</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">₹{{ event.budget|floatformat:0 }}</td>
+                    <td>
+                        {% if event.status == 'PENDING' %}
+                        <span class="badge badge-status-pending">Pending</span>
+                        {% elif event.status == 'HOD_APPROVED' %}
+                        <span class="badge badge-info">HOD Approved</span>
+                        {% elif event.status == 'PRINCIPAL_APPROVED' %}
+                        <span class="badge badge-status-approved">Approved ✓</span>
+                        {% elif event.status == 'HOD_REJECTED' %}
+                        <span class="badge badge-status-rejected">HOD Rejected</span>
+                        {% elif event.status == 'PRINCIPAL_REJECTED' %}
+                        <span class="badge badge-status-rejected">Rejected</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'event_detail' event.id %}" class="btn btn-xs btn-outline-primary">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{% url 'edit_event' event.id %}" class="btn btn-xs btn-outline-secondary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-calendar-plus text-muted"></i>
+        <h5>No Events Yet!</h5>
+        <p class="text-muted">Create your first event proposal to get started.</p>
+        <a href="{% url 'create_event' %}" class="btn btn-accent mt-2">
+            <i class="fas fa-plus mr-1"></i>Create Event
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

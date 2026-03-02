@@ -1,0 +1,80 @@
+{% extends 'users/base.html' %}
+{% block title %}{{ assessment.title }} — CEMS{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start">
+    <div>
+        <h2><i class="fas fa-tasks mr-2 text-primary"></i>{{ assessment.title }}</h2>
+        <p>{{ assessment.event.event_name }}</p>
+    </div>
+    <div>
+        <a href="{% url 'edit_assessment' assessment.id %}" class="btn btn-outline-warning btn-sm mr-2">
+            <i class="fas fa-edit mr-1"></i>Edit
+        </a>
+        <a href="{% url 'assessment_submissions' assessment.id %}" class="btn btn-outline-success btn-sm">
+            <i class="fas fa-users mr-1"></i>Submissions
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 col-md-4">
+        <div class="card mb-4">
+            <div class="card-header font-weight-700">Assessment Info</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Duration</span><strong>{{ assessment.duration_minutes }} min</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Passing Score</span><strong>{{ assessment.passing_score }}%</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Max Attempts</span><strong>{{ assessment.max_attempts }}</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Questions</span><strong>{{ questions|length }}</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Total Marks</span><strong>{{ total_marks }}</strong>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-8">
+        <div class="card">
+            <div class="card-header font-weight-700">Questions</div>
+            <div class="card-body p-0">
+                {% for q in questions %}
+                <div class="px-4 py-3 border-bottom">
+                    <div class="d-flex justify-content-between">
+                        <p class="font-weight-600 mb-2">
+                            <span class="badge badge-primary mr-2">Q{{ forloop.counter }}</span>
+                            {{ q.question_text }}
+                        </p>
+                        <span class="text-muted small ml-3 flex-shrink-0">{{ q.marks }} mark{{ q.marks|pluralize }}</span>
+                    </div>
+                    <span class="badge badge-secondary mb-2">{{ q.question_type }}</span>
+                    {% if q.options_list %}
+                    <ul class="list-unstyled mb-0 ml-3">
+                        {% for opt in q.options_list %}
+                        <li class="small {% if opt.is_correct %}text-success font-weight-700{% else %}text-muted{% endif %}">
+                            {% if opt.is_correct %}<i class="fas fa-check-circle mr-1"></i>{% else %}<i class="far fa-circle mr-1"></i>{% endif %}
+                            {{ opt.option_text }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox text-muted"></i>
+                    <p>No questions added yet.</p>
+                    <a href="{% url 'edit_assessment' assessment.id %}" class="btn btn-accent btn-sm">Add Questions</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

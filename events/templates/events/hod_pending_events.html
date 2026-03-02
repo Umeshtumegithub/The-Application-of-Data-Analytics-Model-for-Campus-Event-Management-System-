@@ -1,0 +1,98 @@
+{% extends 'users/base.html' %}
+{% block title %}Pending Events — HOD Review — CEMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fas fa-hourglass-half mr-2 text-warning"></i>Events Pending HOD Approval</h2>
+    <p>Review and approve or reject event proposals from your department</p>
+</div>
+
+{% if pending_events %}
+{% for event in pending_events %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row align-items-start">
+            <div class="col-12 col-md-7 mb-2 mb-md-0">
+                <h5 class="mb-1 font-weight-700">{{ event.event_name }}</h5>
+                <code class="small text-muted d-block mb-1">{{ event.event_id }}</code>
+                <p class="text-muted small mb-1">
+                    <i class="fas fa-calendar mr-1"></i>{{ event.date|date:"M d, Y" }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-user-tie mr-1"></i>{{ event.coordinator.get_full_name }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-building mr-1"></i>{{ event.get_department_display_name|default:event.department }}
+                </p>
+                <p class="mb-0 text-muted small">{{ event.about|truncatewords:25 }}</p>
+                {% if event.ai_recommendation %}
+                <div class="mt-2">
+                    <span class="badge badge-{% if 'Strongly' in event.ai_recommendation %}success{% elif 'Recommended' in event.ai_recommendation %}primary{% elif 'Needs' in event.ai_recommendation %}warning{% else %}danger{% endif %} small">
+                        <i class="fas fa-robot mr-1"></i>AI: {{ event.ai_recommendation }}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-4 col-md-2 text-center mb-2 mb-md-0">
+                <div class="h6 text-warning mb-0 font-weight-800">₹{{ event.budget|floatformat:0 }}</div>
+                <small class="text-muted">Budget</small>
+            </div>
+            <div class="col-8 col-md-3">
+                <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary mb-1 d-block">
+                    <i class="fas fa-eye mr-1"></i>View Details
+                </a>
+                <form method="post" action="{% url 'approve_event' event.id %}" class="d-block mb-1">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-success btn-block">
+                        <i class="fas fa-check mr-1"></i>Approve
+                    </button>
+                </form>
+                <button class="btn btn-sm btn-danger btn-block"
+                        data-toggle="modal" data-target="#rejectModal{{ event.id }}">
+                    <i class="fas fa-times mr-1"></i>Reject
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal{{ event.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title text-danger font-weight-700">
+                    <i class="fas fa-times-circle mr-2"></i>Reject Event
+                </h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form method="post" action="{% url 'reject_event' event.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p>You are about to reject <strong>{{ event.event_name }}</strong>. The coordinator will be notified.</p>
+                    <div class="form-group">
+                        <label class="font-weight-600">Reason for Rejection <span class="text-danger">*</span></label>
+                        <textarea name="rejection_reason" class="form-control" rows="3"
+                                  placeholder="Provide a clear reason…" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times mr-1"></i>Confirm Reject
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-check-double text-success"></i>
+        <h5>All Caught Up!</h5>
+        <p class="text-muted">There are no events pending your review.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

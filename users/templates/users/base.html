@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CEMS — Campus Event Management{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-bg: #0C2340;
+            --sidebar-hover: rgba(255,255,255,0.12);
+            --sidebar-active: rgba(234,179,8,0.25);
+            --accent: #EAB308;
+            --accent-dark: #ca9f07;
+            --text-muted-light: rgba(255,255,255,0.55);
+            --sidebar-w: 230px;
+            --navbar-h: 56px;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body { background:#f0f2f5; font-family:'Segoe UI',system-ui,sans-serif; margin:0; overflow-x:hidden; }
+
+        /* ── Navbar ──────────────────────── */
+        .navbar {
+            background: var(--sidebar-bg) !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,.25);
+            height: var(--navbar-h);
+            position: sticky; top: 0; z-index: 1030;
+        }
+        .navbar-brand { font-weight:800; font-size:1.2rem; letter-spacing:.02em; }
+        .navbar-brand span { color:var(--accent); }
+        .user-pill {
+            background: rgba(255,255,255,.1);
+            border-radius: 50px;
+            padding: .3rem .75rem;
+            display:flex; align-items:center; gap:.45rem;
+            max-width: 200px;
+        }
+        .user-pill .username-text { 
+            font-weight:600; font-size:.8rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 100px;
+        }
+        .role-badge {
+            font-size:.62rem; font-weight:700; letter-spacing:.04em;
+            background: var(--accent); color:#000; border-radius:50px;
+            padding:.12rem .45rem; white-space:nowrap;
+        }
+        /* Hamburger button */
+        .sidebar-toggler {
+            background: none; border: none;
+            color: rgba(255,255,255,.85);
+            padding: .4rem .5rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin-right: .5rem;
+            border-radius: .3rem;
+            transition: background .15s;
+        }
+        .sidebar-toggler:hover { background: rgba(255,255,255,.12); }
+        @media (min-width: 768px) {
+            .sidebar-toggler { display: none; }
+        }
+
+        /* ── Sidebar ─────────────────────── */
+        .sidebar {
+            background: var(--sidebar-bg);
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            padding: 1.25rem 0 2rem;
+            /* Desktop: part of flex flow */
+        }
+        /* Mobile: off-canvas drawer */
+        @media (max-width: 767.98px) {
+            .sidebar {
+                position: fixed;
+                top: var(--navbar-h);
+                left: 0;
+                bottom: 0;
+                z-index: 1040;
+                width: 260px;
+                overflow-y: auto;
+                transform: translateX(-100%);
+                transition: transform .25s cubic-bezier(.4,0,.2,1);
+                box-shadow: 4px 0 24px rgba(0,0,0,.3);
+            }
+            .sidebar.open { transform: translateX(0); }
+        }
+        /* Desktop: full-height alongside content */
+        @media (min-width: 768px) {
+            .sidebar {
+                min-height: calc(100vh - var(--navbar-h));
+                position: sticky;
+                top: var(--navbar-h);
+                align-self: flex-start;
+                overflow-y: auto;
+                max-height: calc(100vh - var(--navbar-h));
+            }
+        }
+
+        .sidebar .sidebar-section {
+            font-size:.63rem; font-weight:700; letter-spacing:.1em;
+            text-transform:uppercase; color: var(--text-muted-light);
+            padding:.75rem 1.25rem .25rem;
+            display: block;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,.78);
+            padding: .6rem 1.25rem;
+            border-radius: 0;
+            display: flex; align-items: center; gap:.6rem;
+            font-size: .88rem;
+            transition: background .15s, color .15s;
+            white-space: nowrap;
+        }
+        .sidebar .nav-link i { width:18px; text-align:center; font-size:.95rem; }
+        .sidebar .nav-link:hover { color:#fff; background:var(--sidebar-hover); text-decoration:none; }
+        .sidebar .nav-link.active { color:var(--accent); background:var(--sidebar-active); font-weight:600; }
+        .sidebar .nav-divider { border-top:1px solid rgba(255,255,255,.1); margin:.5rem 1.25rem; }
+
+        /* ── Backdrop (mobile) ───────────── */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.5);
+            z-index: 1039;
+        }
+        .sidebar-backdrop.show { display: block; }
+
+        /* ── Layout ──────────────────────── */
+        .main-wrapper { display:flex; }
+        .main-content { flex:1; padding:1.5rem 1.25rem; min-width:0; overflow-x:hidden; }
+        @media (min-width: 768px) {
+            .main-content { padding:1.75rem 2rem; }
+        }
+
+        /* ── Cards ───────────────────────── */
+        .card { border:none; box-shadow:0 1px 6px rgba(0,0,0,.08); border-radius:.6rem; }
+        .card-header { font-weight:600; border-bottom:1px solid rgba(0,0,0,.06); }
+        .stat-card { border-radius:.75rem; overflow:hidden; }
+        .stat-card .stat-icon { font-size:2rem; opacity:.25; }
+        .stat-card h2 { font-size:1.8rem; font-weight:800; }
+        @media (max-width: 575px) {
+            .stat-card h2 { font-size:1.5rem; }
+        }
+
+        /* ── Badges / Status ─────────────── */
+        .badge-status-pending  { background:#fff3cd; color:#856404; }
+        .badge-status-approved { background:#d1e7dd; color:#0a3622; }
+        .badge-status-rejected { background:#f8d7da; color:#842029; }
+
+        /* ── Tables ──────────────────────── */
+        .table th { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:#6c757d; font-weight:600; border-top:none; }
+        .table td { vertical-align:middle; font-size:.88rem; }
+        /* All tables get horizontal scroll on small screens */
+        .table-responsive { -webkit-overflow-scrolling: touch; }
+
+        /* ── Alerts / Messages ───────────── */
+        .alert { border:none; border-radius:.6rem; }
+        .flash-container {
+            position: fixed; top: calc(var(--navbar-h) + 8px);
+            right: 1rem; z-index: 9999;
+            width: calc(100vw - 2rem);
+            max-width: 360px;
+        }
+
+        /* ── Misc ────────────────────────── */
+        .page-header { margin-bottom:1.5rem; }
+        .page-header h2 { font-weight:700; font-size:1.35rem; word-break:break-word; }
+        .page-header p  { color:#6c757d; margin:0; font-size:.9rem; }
+        @media (min-width: 768px) {
+            .page-header h2 { font-size:1.5rem; }
+        }
+        .empty-state { text-align:center; padding:3rem 1.5rem; color:#adb5bd; }
+        .empty-state i { font-size:3rem; margin-bottom:1rem; display:block; }
+        .empty-state h5 { color:#6c757d; font-weight:600; }
+        .btn-accent { background:var(--accent); color:#000; font-weight:600; border:none; }
+        .btn-accent:hover { background:var(--accent-dark); color:#000; }
+
+        /* ── Mobile button stacking ─────── */
+        @media (max-width: 575px) {
+            .btn-group-mobile { display:flex; flex-direction:column; gap:.4rem; }
+            .btn-group-mobile .btn { width:100%; }
+        }
+
+        /* ── Page header flex wrap ─────── */
+        .page-header-row {
+            display: flex; flex-wrap: wrap;
+            align-items: flex-start;
+            gap: .75rem;
+            margin-bottom: 1.5rem;
+        }
+        .page-header-row .page-header { margin-bottom:0; flex:1; min-width:0; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-dark px-3">
+    {% if user.is_authenticated %}
+    <button class="sidebar-toggler" id="sidebarToggler" aria-label="Toggle sidebar">
+        <i class="fas fa-bars"></i>
+    </button>
+    {% endif %}
+    <a class="navbar-brand text-white mr-auto" href="/">
+        <i class="fas fa-calendar-check mr-1" style="color:var(--accent)"></i>CE<span>MS</span>
+    </a>
+    {% if user.is_authenticated %}
+    <div class="d-flex align-items-center" style="gap:.6rem;">
+        <div class="user-pill text-white d-none d-sm-flex">
+            <i class="fas fa-user-circle"></i>
+            <span class="username-text">{{ user.get_full_name|default:user.username }}</span>
+            <span class="role-badge">{{ user.role|default:'USER' }}</span>
+        </div>
+        <a href="{% url 'logout' %}" class="btn btn-sm btn-outline-light">
+            <i class="fas fa-sign-out-alt"></i><span class="d-none d-sm-inline ml-1">Logout</span>
+        </a>
+    </div>
+    {% endif %}
+</nav>
+
+<!-- ── Flash messages ──────────────────────────────────────────────────── -->
+{% if messages %}
+<div class="flash-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+        {% if message.tags == 'success' %}<i class="fas fa-check-circle mr-2"></i>
+        {% elif message.tags == 'error' or message.tags == 'danger' %}<i class="fas fa-exclamation-circle mr-2"></i>
+        {% elif message.tags == 'warning' %}<i class="fas fa-exclamation-triangle mr-2"></i>
+        {% else %}<i class="fas fa-info-circle mr-2"></i>{% endif %}
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if user.is_authenticated %}
+<!-- ── Mobile backdrop ─────────────────────────────────────────────────── -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<!-- ── Authenticated layout: sidebar + content ─────────────────────────── -->
+<div class="main-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        {% if user.role == 'EVENT_COORDINATOR' %}
+        <span class="sidebar-section">Events</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'my_events' %}active{% endif %}"
+           href="{% url 'my_events' %}"><i class="fas fa-list-alt"></i>My Events</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'create_event' %}active{% endif %}"
+           href="{% url 'create_event' %}"><i class="fas fa-plus-circle"></i>Create Event</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'event_scheduler' %}active{% endif %}"
+           href="{% url 'event_scheduler' %}"><i class="fas fa-calendar-alt"></i>Event Scheduler</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Learning</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'assessment_list' %}active{% endif %}"
+           href="{% url 'assessment_list' %}"><i class="fas fa-tasks"></i>Assessments</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'upload_material' %}active{% endif %}"
+           href="{% url 'upload_material' %}"><i class="fas fa-upload"></i>Study Materials</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Insights</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"
+           href="{% url 'analytics' %}"><i class="fas fa-chart-bar"></i>Analytics</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'certificates' %}active{% endif %}"
+           href="{% url 'certificates' %}"><i class="fas fa-certificate"></i>Certificates</a>
+
+        {% elif user.role == 'HOD' %}
+        <span class="sidebar-section">Approvals</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'hod_pending_events' %}active{% endif %}"
+           href="{% url 'hod_pending_events' %}"><i class="fas fa-hourglass-half"></i>Pending Review</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'hod_approved_events' %}active{% endif %}"
+           href="{% url 'hod_approved_events' %}"><i class="fas fa-check-circle"></i>Approved Events</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'hod_rejected_events' %}active{% endif %}"
+           href="{% url 'hod_rejected_events' %}"><i class="fas fa-times-circle"></i>Rejected Events</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Insights</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"
+           href="{% url 'analytics' %}"><i class="fas fa-chart-bar"></i>Analytics</a>
+
+        {% elif user.role == 'PRINCIPAL' %}
+        <span class="sidebar-section">Approvals</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'principal_pending_events' %}active{% endif %}"
+           href="{% url 'principal_pending_events' %}"><i class="fas fa-hourglass-half"></i>Pending Review</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'principal_approved_events' %}active{% endif %}"
+           href="{% url 'principal_approved_events' %}"><i class="fas fa-check-circle"></i>Approved Events</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'principal_rejected_events' %}active{% endif %}"
+           href="{% url 'principal_rejected_events' %}"><i class="fas fa-times-circle"></i>Rejected Events</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Insights</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"
+           href="{% url 'analytics' %}"><i class="fas fa-chart-line"></i>Analytics</a>
+
+        {% else %}{# STUDENT #}
+        <span class="sidebar-section">Events</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'available_events' %}active{% endif %}"
+           href="{% url 'available_events' %}"><i class="fas fa-calendar"></i>Browse Events</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'online_events' %}active{% endif %}"
+           href="{% url 'online_events' %}"><i class="fas fa-video"></i>Online Events</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Learning</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'student_assessment_list' %}active{% endif %}"
+           href="{% url 'student_assessment_list' %}"><i class="fas fa-tasks"></i>Assessments</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'view_materials' %}active{% endif %}"
+           href="{% url 'view_materials' %}"><i class="fas fa-book"></i>Study Materials</a>
+        <div class="nav-divider"></div>
+        <span class="sidebar-section">Achievements</span>
+        <a class="nav-link {% if request.resolver_match.url_name == 'certificates' %}active{% endif %}"
+           href="{% url 'certificates' %}"><i class="fas fa-medal"></i>My Certificates</a>
+        {% endif %}
+
+        <div class="nav-divider"></div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+           href="{% url 'dashboard' %}"><i class="fas fa-tachometer-alt"></i>Dashboard</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"
+           href="{% url 'profile' %}"><i class="fas fa-user-cog"></i>My Profile</a>
+    </div>
+
+    <!-- Main content -->
+    <div class="main-content" id="mainContent">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+{% else %}
+<!-- Unauthenticated full-width -->
+<div>{% block content_full %}{% endblock %}</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var toggler  = document.getElementById('sidebarToggler');
+    var sidebar  = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebarBackdrop');
+    if (!toggler || !sidebar) return;
+
+    function openSidebar()  { sidebar.classList.add('open');  backdrop && backdrop.classList.add('show'); }
+    function closeSidebar() { sidebar.classList.remove('open'); backdrop && backdrop.classList.remove('show'); }
+
+    toggler.addEventListener('click', function () {
+        sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+    });
+    backdrop && backdrop.addEventListener('click', closeSidebar);
+
+    // Close on nav link tap (mobile UX)
+    sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (window.innerWidth < 768) closeSidebar();
+        });
+    });
+
+    // Close sidebar on window resize to desktop
+    window.addEventListener('resize', function () {
+        if (window.innerWidth >= 768) closeSidebar();
+    });
+})();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

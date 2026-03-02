@@ -1,0 +1,102 @@
+{% extends 'users/base.html' %}
+{% block title %}Feedback Report — {{ event.event_name }} — CEMS{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start">
+    <div>
+        <h2><i class="fas fa-chart-pie mr-2 text-primary"></i>Feedback Report</h2>
+        <p>{{ event.event_name }}</p>
+    </div>
+    <a href="{% url 'event_detail' event.id %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-left mr-1"></i>Back to Event
+    </a>
+</div>
+
+<!-- Summary cards -->
+<div class="row mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#0C2340,#1a3a5c);">
+            <div class="card-body">
+                <p class="mb-1 small opacity-75">Total Responses</p>
+                <h2>{{ total_feedback }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#EAB308,#ca9f07);">
+            <div class="card-body">
+                <p class="mb-1 small opacity-75">Avg Rating</p>
+                <h2>{{ avg_rating|floatformat:1 }} / 5</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#28a745,#20c997);">
+            <div class="card-body">
+                <p class="mb-1 small opacity-75">Would Recommend</p>
+                <h2>{{ recommend_pct|floatformat:0 }}%</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card text-white" style="background:linear-gradient(135deg,#6f42c1,#8b5cf6);">
+            <div class="card-body">
+                <p class="mb-1 small opacity-75">Avg Org Rating</p>
+                <h2>{{ avg_org_rating|floatformat:1|default:'—' }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-md-6">
+        <div class="card mb-4">
+            <div class="card-header font-weight-700">Rating Distribution</div>
+            <div class="card-body">
+                <canvas id="ratingChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card mb-4">
+            <div class="card-header font-weight-700">Comments</div>
+            <div class="card-body" style="max-height:300px;overflow-y:auto;">
+                {% for fb in feedbacks %}
+                <div class="border-bottom pb-2 mb-2">
+                    <div class="d-flex justify-content-between">
+                        <strong class="small">{{ fb.student.get_full_name|default:fb.student.username }}</strong>
+                        <span class="text-warning small">{{ fb.rating }}★</span>
+                    </div>
+                    <p class="mb-0 small text-muted">{{ fb.comments }}</p>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center">No comments yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('ratingChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['1★', '2★', '3★', '4★', '5★'],
+        datasets: [{
+            label: 'Responses',
+            data: {{ rating_distribution|default:"[0,0,0,0,0]" }},
+            backgroundColor: ['#dc3545','#fd7e14','#ffc107','#20c997','#28a745'],
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+});
+</script>
+{% endblock %}
